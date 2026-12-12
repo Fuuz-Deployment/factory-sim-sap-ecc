@@ -1,5 +1,5 @@
 {
-  "name": ".",
+  "name": "factory-sim-sap-ecc",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -22,6 +22,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Fuuz-Deployment/."
+    "url": "https://github.com/Fuuz-Deployment/factory-sim-sap-ecc"
   }
 }
