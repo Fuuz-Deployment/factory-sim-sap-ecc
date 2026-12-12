@@ -27,7 +27,7 @@ cd sims; docker compose -p plant-sims up -d --build sap-ecc
 RFC-enabled function module, BAPIs included, called with a SOAP envelope over HTTP(S), Basic auth and
 `sap-client`. It needs no add-on or development on the SAP side, reaches exactly the BAPIs the RFC path
 does, and Fuuz's **HTTP Client** driver can send it. The simulator answers it the same way, so the
-HTTP variant of the Fuuz package ([fuuz/](fuuz/README.md)) runs today and moves to a real ECC by
+HTTP variant of the Fuuz package ([fuuz/](https://github.com/Fuuz-Deployment/fuuz-plant-sim/tree/main/sims/apps/sap-ecc/fuuz/README.md)) runs today and moves to a real ECC by
 changing the device's URL and logon. (Other open interfaces were weighed: SOAP services in SOAMANAGER
 and OData through SAP Gateway need customer development or add-ons on ECC; S/4HANA's released OData
 APIs would be a separate facade.)
@@ -302,7 +302,7 @@ KPI tags (for the generic tag tools and Fuuz dashboards): `OrdersCreated`, `Orde
 
 ## Using it from Fuuz
 
-[fuuz/](fuuz/README.md) is the Fuuz package, with the same six System flows (order list and detail, stock,
+[fuuz/](https://github.com/Fuuz-Deployment/fuuz-plant-sim/tree/main/sims/apps/sap-ecc/fuuz/README.md) is the Fuuz package, with the same six System flows (order list and detail, stock,
 generic call, operation confirmation, goods receipt) in two variants:
 
 - **HTTP (runs today):** device `simsSapEccSoap` (HTTP Client, `http://172.30.0.121:8000`) and flows
