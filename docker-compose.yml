@@ -1,5 +1,4 @@
-# SAP ECC 6.0 simulator. Runs alone:  docker compose -f apps/sap-ecc/docker-compose.yml up -d --build   (from sims/)
-# or with every app:                  docker compose up -d --build                                     (from sims/, root compose)
+# SAP ECC 6.0 simulator. Runs alone:  docker compose up -d --build   (from source, for development; the installer uses install/docker-compose.yml)
 #
 # On plant-floor at 172.30.0.121, like an on-premise application server the gateway reaches across
 # the plant network: classic RFC on :3300 (gateway sapgw00, what node-rfc / open-rfc dial), the
@@ -9,11 +8,11 @@
 
 services:
   sap-ecc:
-    build: { context: ../.., dockerfile: apps/sap-ecc/Dockerfile }
-    image: plant-sim/sap-ecc:0.1.0
+    build: .
+    image: plant-sim-sap-ecc:dev
     hostname: sap-ecc
     environment:
-      SIM_ALLOWED_ORIGINS: ${SIM_ALLOWED_ORIGINS:-}   # core/API.md § Access
+      SIM_ALLOWED_ORIGINS: ${SIM_ALLOWED_ORIGINS:-}   # @fuuz-sims/sdk core/API.md § Access
       SIM_API_TOKEN: ${SIM_API_TOKEN:-}
       PRESET: ${SAP_ECC_PRESET:-ecc-plant-1000}
       DEVICE_NAME: ${SAP_ECC_DEVICE_NAME:-}

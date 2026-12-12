@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../install/sim.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Fuuz-Deployment/factory-sim-sdk/main/sdk/sim.schema.json",
   "id": "sap-ecc",
   "title": "SAP ECC 6.0",
   "ui": 7121,

@@ -1,6 +1,6 @@
 {
-  "name": "@plant-sim/sap-ecc",
-  "version": "0.1.0",
+  "name": ".",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "SAP ECC 6.0 simulator: persistent PP / MM / SD data behind real BAPI and RFC function module interfaces, called the way the Fuuz gateway's sapRfc driver calls them.",
@@ -13,11 +13,15 @@
     "test": "node --test --test-reporter=spec \"test/*.test.mjs\""
   },
   "dependencies": {
-    "@plant-sim/sim-core": "0.1.0",
+    "@fuuz-sims/sdk": "https://github.com/Fuuz-Deployment/factory-sim-sdk/releases/download/v1.0.2/fuuz-sims-sdk-1.0.2.tgz",
     "fast-xml-parser": "5.12.1"
   },
   "devDependencies": {
     "jsonata": "2.3.0",
     "open-rfc": "0.2.6"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Fuuz-Deployment/."
   }
 }

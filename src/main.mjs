@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { startSim } from '@plant-sim/sim-core';
+import { startSim } from '@fuuz-sims/sdk';
 import { Store } from './ecc/store.mjs';
 import { seed } from './ecc/seed.mjs';
 import { EccSystem } from './ecc/system.mjs';
