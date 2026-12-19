@@ -7,7 +7,7 @@
  * Environment (besides the core's UI_PORT, PRESET, STATE_FILE, DEVICE_NAME):
  *   PROTOCOL_PORT        HTTP endpoint port (default: settings.httpPort, 8000 = the ICM HTTP port of instance 00)
  *   RFC_PORT             classic RFC gateway port (default: settings.rfcPort, else 33<sysnr>, 3300 for 00)
- *   ECC_DB               SQLite database (default /data/ecc.sqlite, else <app>/.data/ecc.sqlite)
+ *   ECC_DB               SQLite database (default ecc.sqlite next to STATE_FILE, else /data/ecc.sqlite, else <app>/.data/ecc.sqlite)
  *   ECC_RESEED=1         wipe and reseed the database on start
  *   ECC_RFC_PASSWORD     overrides the password of every configured RFC user
  *   ADVERTISE_HOST / ADVERTISE_PORT / ADVERTISE_GATEWAY_PORT   what the Device page shows clients
@@ -91,11 +91,12 @@ export function validateSettings(s) {
 }
 
 const appDir = path.dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
-const defaultDb = () => (fs.existsSync('/data') ? '/data/ecc.sqlite' : path.join(appDir, '.data', 'ecc.sqlite'));
+/* next to the saved config (the fuuz-sim app's data folder for this simulator), else <app>/.data */
+const defaultDb = e => (e.STATE_FILE ? path.join(path.dirname(e.STATE_FILE), 'ecc.sqlite') : fs.existsSync('/data') ? '/data/ecc.sqlite' : path.join(appDir, '.data', 'ecc.sqlite'));
 
 export async function main(overrides = {}) {
   const e = overrides.env || env;
-  const store = new Store(overrides.dbFile || e.ECC_DB || defaultDb());
+  const store = new Store(overrides.dbFile || e.ECC_DB || defaultDb(e));
   if (store.isEmpty() || e.ECC_RESEED === '1') {
     const r = seed(store, { now: overrides.now?.() || new Date() });
     console.log(`[sap-ecc] seeded plant 1000: ${r.orders} production orders, ${r.salesOrders} sales orders (${store.file})`);
