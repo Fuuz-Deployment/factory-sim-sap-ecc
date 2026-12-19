@@ -8,18 +8,29 @@ meets on a production ECC 6.0 system.
 
 | | |
 |---|---|
-| Compose service | `sap-ecc`, `plant-floor` 172.30.0.121, hostname `sap-ecc` |
-| **Classic RFC** (gateway `sapgw00`) | `ashost 172.30.0.121`, `sysnr 00` → TCP `3300` (host `:3321`), what node-rfc / open-rfc dial |
-| **RFC over SOAP** (the HTTP path) | `http://172.30.0.121:8000/sap/bc/soap/rfc?sap-client=100` (host `:8121`), as an ECC's ICF service |
-| JSON test endpoint | `http://172.30.0.121:8000/rfc/v1` (node-rfc-shaped; used by the Live View console and tests) |
+| Where it runs | On your computer, in the fuuz-sim app; the Fuuz gateway (in Docker) reaches it at `host.docker.internal` |
+| **Classic RFC** (gateway `sapgw00`) | TCP `3321` on the host (`RFC_PORT`; 3300 for sysnr `00` when unset), what node-rfc / open-rfc dial |
+| **RFC over SOAP** (the HTTP path) | `http://localhost:8121/sap/bc/soap/rfc?sap-client=100` (`PROTOCOL_PORT`; from the gateway `http://host.docker.internal:8121`), as an ECC's ICF service |
+| JSON test endpoint | `http://localhost:8121/rfc/v1` (node-rfc-shaped; used by the Live View console and tests) |
 | Config UI, object browser | `http://localhost:7121` → **Live View** |
 | System | SID `EC1`, client `100`, system number `00`, plant `1000` (Toledo brake plant) |
-| RFC users | `RFC_FUUZ` (full) and `RFC_READ` (display only), password `Fuuz-Sim-1` (preset; `SAP_ECC_RFC_PASSWORD` overrides) |
-| Database | SQLite, ECC table names, volume `sap-ecc-data` (`/data/ecc.sqlite`) |
+| RFC users | `RFC_FUUZ` (full) and `RFC_READ` (display only), password `Fuuz-Sim-1` (preset; `ECC_RFC_PASSWORD` overrides) |
+| Database | SQLite, ECC table names, `ecc.sqlite` next to the saved config (`STATE_FILE`'s folder; `ECC_DB` overrides) |
 
-```powershell
-cd sims; docker compose -p plant-sims up -d --build sap-ecc
+Install: the fuuz-sim installer (Factory Simulation Suite) for Windows, macOS and Linux runs this simulator;
+pick SAP ECC 6.0 in the setup wizard and turn it on in the dashboard. It starts with `install/sim.json`'s
+environment (the ports above).
+
+Run from source (Node.js 22 or later):
+
 ```
+npm ci
+PRESET=ecc-plant-1000 UI_PORT=7121 PROTOCOL_PORT=8121 RFC_PORT=3321 npm start
+```
+
+Without those variables it opens the UI on 8080, RFC over SOAP / JSON on 8000 and classic RFC on 3300.
+Other variables: `ECC_DB`, `ECC_RESEED=1` (wipe and reseed on start), `ECC_RFC_PASSWORD`,
+`ADVERTISE_HOST` / `ADVERTISE_PORT` / `ADVERTISE_GATEWAY_PORT` (what the Device page shows clients).
 
 ## How Fuuz reaches it: RFC over SOAP now, classic RFC once the driver loads
 
@@ -36,7 +47,7 @@ APIs would be a separate facade.)
 node-rfc: `call({ functionName, parameters, options })` opens a connection with the device
 configuration (`user`, `passwd`, `ahost`, `sysnr`, `client`, `lang`), calls, closes; `status()` opens
 and pings. The shipped driver cannot load: its bundle replaced node-rfc's native binding
-(`../binding/sapnwrfc`) with a missing-module stub and the image has no SAP NW RFC SDK, so requiring it
+(`../binding/sapnwrfc`) with a missing-module stub and the gateway has no SAP NW RFC SDK, so requiring it
 throws `MODULE_NOT_FOUND`. It reaches no SAP system, real or simulated.
 
 The simulator now speaks classic RFC itself (next section), tested with
@@ -56,8 +67,8 @@ client with a node-rfc compatible `Client`. The plan for the gateway team:
    LUW (see below). One `Client` per device, reopened when `alive` is false, is what node-rfc
    integrations do.
 
-The SAP RFC variant of the Fuuz package is ready for that and can be pointed at `172.30.0.121`,
-`sysnr 00`.
+The SAP RFC variant of the Fuuz package is ready for that and can be pointed at `host.docker.internal`,
+gateway port `3321`.
 
 ## Classic RFC (gateway port 33&lt;sysnr&gt;)
 
@@ -67,15 +78,15 @@ same engine as SOAP and JSON, so RETURN messages, number ranges and locks are th
 
 ```js
 import { Client } from 'open-rfc';          // node-rfc's Client API
-const c = new Client({ ashost: '172.30.0.121', sysnr: '00', client: '100', user: 'RFC_FUUZ', passwd: 'Fuuz-Sim-1', lang: 'EN' });
+const c = new Client({ ashost: 'localhost', gwserv: '3321', client: '100', user: 'RFC_FUUZ', passwd: 'Fuuz-Sim-1', lang: 'EN' });
 await c.open();
 const conf = await c.call('BAPI_PRODORDCONF_CREATE_TT', { TIMETICKETS: [{ ORDERID: '000001000003', OPERATION: '0010', YIELD: '5' }] });
 await c.call('BAPI_TRANSACTION_COMMIT', { WAIT: 'X' });  // same connection, same LUW
 await c.close();
 ```
 
-From the host use `ashost: 'localhost'` and `gwserv: '3321'` (a port number or `sapgwNN`) instead of
-relying on `sysnr`.
+The fuuz-sim app runs it on `3321`, so give `gwserv: '3321'` (a port number or `sapgwNN`) instead of
+relying on `sysnr`; from the Fuuz gateway use `ashost: 'host.docker.internal'`.
 
 - **One connection is one SAP session.** Its LUW lives across calls until `BAPI_TRANSACTION_COMMIT`
   / `_ROLLBACK`; closing the connection (or the idle timeout) rolls back what is open and releases its
@@ -305,15 +316,15 @@ KPI tags (for the generic tag tools and Fuuz dashboards): `OrdersCreated`, `Orde
 [fuuz/](https://github.com/Fuuz-Deployment/fuuz-plant-sim/tree/main/sims/apps/sap-ecc/fuuz/README.md) is the Fuuz package, with the same six System flows (order list and detail, stock,
 generic call, operation confirmation, goods receipt) in two variants:
 
-- **HTTP (runs today):** device `simsSapEccSoap` (HTTP Client, `http://172.30.0.121:8000`) and flows
+- **HTTP (runs today):** device `simsSapEccSoap` (HTTP Client, `http://host.docker.internal:8121`) and flows
   `simsSapEccSoap*`, RFC over SOAP with the commit in the same SAP session.
-- **SAP RFC (once the driver loads):** device `simsSapEcc` (driver `sapRfc`, `172.30.0.121`, sysnr
-  `00`) and flows `simsSapEcc*`, over the simulator's classic RFC port; see the driver plan above.
+- **SAP RFC (once the driver loads):** device `simsSapEcc` (driver `sapRfc`, `host.docker.internal`,
+  gateway port `3321`) and flows `simsSapEcc*`, over the simulator's classic RFC port; see the driver plan above.
 
 ## Tests
 
-```powershell
-cd sims; npm test -w @plant-sim/sap-ecc
+```
+npm test
 ```
 
 `test/soap.test.mjs` covers RFC over SOAP (envelopes, value formats, faults, logon, WSDL, the LUW across
